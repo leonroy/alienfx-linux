@@ -3,10 +3,8 @@ Description=Apply AlienFX lighting defaults
 
 [Service]
 Type=oneshot
-ExecStartPre=/usr/bin/sleep 3
-ExecStart=/usr/local/sbin/alienfx_cli setglobal 0 3 0
-ExecStart=/usr/local/sbin/alienfx_cli setone 1 0 0 200 255
-ExecStart=/usr/local/sbin/alienfx_cli setone 1 2 0 200 255
+TimeoutStartSec=30s
+ExecStart=/usr/bin/bash /usr/local/libexec/alienfx/alienfx_aliases.sh
 RemainAfterExit=yes
 
 [Install]

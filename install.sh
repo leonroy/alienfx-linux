@@ -31,6 +31,11 @@ if [[ ! -x "$source_binary" ]]; then
     exit 1
 fi
 
+if ! cli_help=$("$source_binary" --help) || [[ "$cli_help" != *--no-init-brightness* ]]; then
+    printf 'Rebuild alienfx_cli from this checkout before running the installer.\n' >&2
+    exit 1
+fi
+
 if ! command -v visudo >/dev/null 2>&1; then
     printf 'visudo is required but was not found.\n' >&2
     exit 1
@@ -54,13 +59,15 @@ printf '%s ALL=(root) NOPASSWD: %s\n' "$target_user" "$installed_binary" >"$sudo
 chmod 0440 "$sudoers_tmp"
 visudo -cf "$sudoers_tmp"
 
-install -o root -g root -m 0755 "$source_binary" "$installed_binary"
+install -D -o root -g root -m 0755 "$source_binary" "$installed_binary"
 install -o root -g root -m 0440 "$sudoers_tmp" "$sudoers_file"
 visudo -cf "$sudoers_file"
 
 install -o root -g root -m 0644 "$systemd_dir/$unit" "/etc/systemd/system/$unit"
 install -D -o root -g root -m 0755 "$systemd_dir/$resume_hook" \
     "/usr/lib/systemd/system-sleep/$resume_hook"
+install -D -o root -g root -m 0644 "$project_dir/alienfx_aliases.sh" \
+    /usr/local/libexec/alienfx/alienfx_aliases.sh
 systemctl daemon-reload
 systemctl enable "$unit"
 

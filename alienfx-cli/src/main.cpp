@@ -29,16 +29,18 @@ static void Update() {
     }
 }
 
-static void initCli() {
+static void initCli(bool setBrightness) {
     fan.Probe();
     afx_map.LoadMappings();
     afx_map.AlienFXEnumDevices();
 
     if (afx_map.activeDevices) {
         devType = 1;
-        for (auto& dev : afx_map.fxdevs) {
-            if (dev.present) {
-                afx_map.SetDeviceBrightness(&dev, 255, true);
+        if (setBrightness) {
+            for (auto& dev : afx_map.fxdevs) {
+                if (dev.present) {
+                    afx_map.SetDeviceBrightness(&dev, 255, true);
+                }
             }
         }
     }
@@ -142,10 +144,14 @@ int main(int argc, char** argv) {
     argv = app.ensure_utf8(argv);
     app.set_version_flag("-v", string("alienfx-cli v") + VERSION);
 
+    bool skipInitialBrightness = false;
+    app.add_flag("--no-init-brightness", skipInitialBrightness,
+                 "Leave device brightness unchanged during initialization");
+
     bool needInit = true;
     auto ensureInit = [&]() {
         if (needInit) {
-            initCli();
+            initCli(!skipInitialBrightness);
             needInit = false;
         }
     };
@@ -231,19 +237,22 @@ int main(int argc, char** argv) {
                 throw CLI::ValidationError("dev", "Device index out of range");
 
             auto& dev = afx_map.fxdevs[(size_t)devIndex];
-            if (!dev.dev) throw std::runtime_error("Device not initialized");
+            if (!dev.present || !dev.dev)
+                throw CLI::ValidationError("dev", "Device is inactive");
 
             AlienFX_SDK::Afx_lightblock block{
                 (uint8_t)lightId,
                 {MakeColorAction(r2, g2, b2,
                                  AlienFX_SDK::Action::AlienFX_A_Color)}};
-            dev.dev->SetAction(&block);
+            if (!dev.dev->SetAction(&block))
+                throw CLI::ValidationError("setone", "Failed to write light color");
             if (saveState) {
                 vector<AlienFX_SDK::Afx_lightblock> blocks = {block};
                 dev.dev->SaveLightsState(&blocks);
                 dev.dev->SaveLightsStateToStartup(&blocks);
             }
-            dev.dev->UpdateColors();
+            if (!dev.dev->UpdateColors())
+                throw CLI::ValidationError("setone", "Failed to apply light color");
         });
     });
 
@@ -462,18 +471,21 @@ int main(int argc, char** argv) {
     cmd_setglobal->add_option("args", gargs)->required()->expected(3, 9);
     cmd_setglobal->callback([&]() {
         ensureInit();
+        int dev = gargs[0];
+        if (dev < 0 || (size_t)dev >= afx_map.fxdevs.size())
+            throw CLI::ValidationError("dev", "Device index out of range");
+        auto& device = afx_map.fxdevs[(size_t)dev];
+        if (!device.present || !device.dev)
+            throw CLI::ValidationError("dev", "Device is inactive");
+
+        uint8_t cmode = gargs.size() < 6 ? 3 : (gargs.size() < 9 ? 1 : 2);
+        gargs.resize(9);
         repeatCall([&]() {
-            int dev = gargs[0];
-            if (dev < 0 || (size_t)dev >= afx_map.fxdevs.size())
-                throw CLI::ValidationError("dev", "Device index out of range");
-
-            uint8_t cmode = gargs.size() < 6 ? 3 : (gargs.size() < 9 ? 1 : 2);
-            while (gargs.size() < 9) gargs.push_back(0);
-
-            afx_map.fxdevs[(size_t)dev].dev->SetGlobalEffects(
-                (uint8_t)gargs[1], (uint8_t)gargs[2], cmode, sleepy,
-                {(uint8_t)gargs[3], (uint8_t)gargs[4], (uint8_t)gargs[5]},
-                {(uint8_t)gargs[6], (uint8_t)gargs[7], (uint8_t)gargs[8]});
+            if (!device.dev->SetGlobalEffects(
+                    (uint8_t)gargs[1], (uint8_t)gargs[2], cmode, sleepy,
+                    {(uint8_t)gargs[3], (uint8_t)gargs[4], (uint8_t)gargs[5]},
+                    {(uint8_t)gargs[6], (uint8_t)gargs[7], (uint8_t)gargs[8]}))
+                throw CLI::ValidationError("setglobal", "Failed to apply global effect");
         });
     });
 

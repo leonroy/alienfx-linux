@@ -13,11 +13,13 @@
 
 ## Devices and confirmed lights
 
-- Device 0: Dell/Darfon keyboard, `0d62:d2b1`, API v5.
-- Device 1: Alienware AW-ELC, `187c:0551`, API v4.
+- Keyboard controller: Dell/Darfon, `0d62:d2b1`, API v5.
+- Chassis controller: Alienware AW-ELC, `187c:0551`, API v4.
 - AW-ELC light 0: trackpad.
 - AW-ELC light 2: lid logo.
 - AW-ELC light 4: power button.
+
+The shell helpers and boot preset look up active controllers by USB ID.
 
 ## Confirmed behavior
 
