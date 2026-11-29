@@ -50,7 +50,6 @@ afx-all-off() {
         _afx setglobal 0 0 0
 }
 
-# Match the boot preset and preserve firmware power-button status signals.
 afx-defaults() {
     _afx setglobal 0 3 0 &&
         afx-trackpad 0 200 255 &&
