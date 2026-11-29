@@ -2,6 +2,7 @@
 set -euo pipefail
 
 project_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+systemd_dir="$project_dir/systemd"
 source_binary="$project_dir/build/alienfx_cli"
 installed_binary=/usr/local/sbin/alienfx_cli
 sudoers_file=/etc/sudoers.d/alienfx
@@ -41,8 +42,8 @@ if ! command -v systemctl >/dev/null 2>&1; then
 fi
 
 for setup_file in "$unit" "$resume_hook"; do
-    if [[ ! -f "$project_dir/$setup_file" ]]; then
-        printf 'Missing installer file: %s\n' "$setup_file" >&2
+    if [[ ! -f "$systemd_dir/$setup_file" ]]; then
+        printf 'Missing installer file: %s\n' "$systemd_dir/$setup_file" >&2
         exit 1
     fi
 done
@@ -57,8 +58,8 @@ install -o root -g root -m 0755 "$source_binary" "$installed_binary"
 install -o root -g root -m 0440 "$sudoers_tmp" "$sudoers_file"
 visudo -cf "$sudoers_file"
 
-install -o root -g root -m 0644 "$project_dir/$unit" "/etc/systemd/system/$unit"
-install -D -o root -g root -m 0755 "$project_dir/$resume_hook" \
+install -o root -g root -m 0644 "$systemd_dir/$unit" "/etc/systemd/system/$unit"
+install -D -o root -g root -m 0755 "$systemd_dir/$resume_hook" \
     "/usr/lib/systemd/system-sleep/$resume_hook"
 systemctl daemon-reload
 systemctl enable "$unit"
