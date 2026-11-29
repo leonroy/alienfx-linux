@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+project_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+source_binary="$project_dir/build/alienfx_cli"
+installed_binary=/usr/local/sbin/alienfx_cli
+sudoers_file=/etc/sudoers.d/alienfx
+
+if (( EUID != 0 )); then
+    printf 'Run this installer with sudo:\n  sudo %q\n' "$0" >&2
+    exit 1
+fi
+
+target_user=${1:-${SUDO_USER:-}}
+if [[ -z "$target_user" || "$target_user" == root ]]; then
+    printf 'Could not determine the non-root user. Run: sudo %q USERNAME\n' "$0" >&2
+    exit 1
+fi
+
+if ! id "$target_user" >/dev/null 2>&1; then
+    printf 'User does not exist: %s\n' "$target_user" >&2
+    exit 1
+fi
+
+if [[ ! -x "$source_binary" ]]; then
+    printf 'CLI binary is missing or not executable: %s\n' "$source_binary" >&2
+    printf 'Build alienfx_cli first, then rerun this installer.\n' >&2
+    exit 1
+fi
+
+if ! command -v visudo >/dev/null 2>&1; then
+    printf 'visudo is required but was not found.\n' >&2
+    exit 1
+fi
+
+sudoers_tmp=$(mktemp)
+trap 'rm -f -- "$sudoers_tmp"' EXIT
+printf '%s ALL=(root) NOPASSWD: %s\n' "$target_user" "$installed_binary" >"$sudoers_tmp"
+chmod 0440 "$sudoers_tmp"
+visudo -cf "$sudoers_tmp"
+
+install -o root -g root -m 0755 "$source_binary" "$installed_binary"
+install -o root -g root -m 0440 "$sudoers_tmp" "$sudoers_file"
+visudo -cf "$sudoers_file"
+
+printf 'Installed %s\n' "$installed_binary"
+printf 'Installed passwordless sudo rule for %s at %s\n' "$target_user" "$sudoers_file"
+printf '\nWarning: the rule permits every alienfx_cli subcommand, including probe.\n'
+printf 'Do not use probe with this build; it can disable the internal keyboard.\n'
+printf '\nLoad the aliases with:\n  source %s/alienfx_aliases.sh\n' "$project_dir"
