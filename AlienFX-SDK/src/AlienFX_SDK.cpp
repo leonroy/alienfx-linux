@@ -330,9 +330,8 @@ bool Functions::Reset() {
             GetDeviceStatus();
         } break;
         case API_V4: {
-            WaitForReady();
-            PrepareAndSend(COMMV4_control, {{4, {4}} /*, { 5, 0xff }*/});
-            inSet =
+            inSet = WaitForReady() &&
+                PrepareAndSend(COMMV4_control, {{4, {4}}}) &&
                 PrepareAndSend(COMMV4_control, {{4, {1}} /*, { 5, 0xff }*/});
         } break;
         case API_V3:
@@ -563,7 +562,7 @@ bool Functions::SetV4Action(Afx_lightblock* act) {
 
 bool Functions::SetAction(Afx_lightblock* act) {
     if (act->act.empty()) return false;
-    if (!inSet) Reset();
+    if (!inSet && !Reset()) return false;
 
     vector<Afx_icommand> mods;
     switch (version) {
@@ -882,18 +881,19 @@ bool Functions::SetGlobalEffects(std::uint8_t effType, std::uint8_t mode,
                               act2.b, tempo, bright, 1, mode, nc}}});
             usleep(20);
             return true;
-        case API_V5:
-            if (inSet) UpdateColors();
-            Reset();
+        case API_V5: {
+            if ((inSet && !UpdateColors()) || !Reset()) return false;
+            bool sent;
             if (!effType)
-                PrepareAndSend(COMMV5_setEffect, {{2, {1, 0xfe}}});
+                sent = PrepareAndSend(COMMV5_setEffect, {{2, {1, 0xfe}}});
             else
-                PrepareAndSend(COMMV5_setEffect,
+                sent = PrepareAndSend(COMMV5_setEffect,
                                {{2, {effType, tempo}},
                                 {9,
                                  {(std::uint8_t)(nc - 1), act1.r, act1.g,
                                   act1.b, act2.r, act2.g, act2.b /*, mode*/}}});
-            return UpdateColors();
+            return UpdateColors() && sent;
+        }
     }
     return false;
 }
@@ -951,8 +951,8 @@ std::uint8_t Functions::WaitForReady() {
                 usleep(10);
             return i < 100;
         case API_V4:
-            while (!IsDeviceReady()) usleep(20);
-            return 1;
+            for (; i < 500 && !IsDeviceReady(); i++) usleep(20);
+            return i < 500;
         default:
             return GetDeviceStatus();
     }

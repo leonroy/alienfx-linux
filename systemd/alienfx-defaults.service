@@ -1,0 +1,11 @@
+[Unit]
+Description=Apply AlienFX lighting defaults
+
+[Service]
+Type=oneshot
+TimeoutStartSec=30s
+ExecStart=/usr/bin/bash /usr/local/libexec/alienfx/alienfx_aliases.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
