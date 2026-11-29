@@ -28,11 +28,9 @@
   visible red therefore requires CLI color input `0 0 255`.
 - AW-ELC `setone` uses normal RGB order.
 - Trackpad and lid aliases use static colors only.
-- The power button is intentionally not controlled by local aliases so its
-  firmware-managed system-status behavior is left alone, except by the explicit
-  `afx-defaults` helper.
-- `afx-defaults` applies visible RGB `0,200,255` to every zone and programs both
-  power-button base states to that same blue to avoid yellow/white alternation.
+- `afx-defaults` matches the boot preset: keyboard rainbow and visible RGB
+  `0,200,255` for the trackpad and lid logo. Both leave the power button under
+  firmware control so it can indicate battery status.
 - AW-ELC effects can be written to the controller's active and startup profiles
   with the CLI's explicit `--save` flag.
 

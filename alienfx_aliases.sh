@@ -50,15 +50,11 @@ afx-all-off() {
         _afx setglobal 0 0 0
 }
 
-# Alienware blue (visible RGB 0,200,255) everywhere. The keyboard uses BGR
-# input; the AW-ELC zones use RGB. Matching power-state colors prevent the
-# power button from alternating between different AC and battery colors.
+# Match the boot preset and preserve firmware power-button status signals.
 afx-defaults() {
-    _afx setone 1 0 0 200 255 &&
-        _afx setone 1 2 0 200 255 &&
-        _afx setpower 1 4 0 200 255 0 200 255 &&
-        _afx setone 1 4 0 200 255 &&
-        _afx setglobal 0 1 0 255 200 0
+    _afx setglobal 0 3 0 &&
+        afx-trackpad 0 200 255 &&
+        afx-lid 0 200 255
 }
 
 # Arbitrary RGB helpers, e.g. `afx-trackpad 255 80 0`.
