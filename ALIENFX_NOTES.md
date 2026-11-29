@@ -5,7 +5,8 @@
 - Source build: tag `v1.2.0`, commit `465d4a395d1da6465aa50ad76b83fb2e0517f4b6`.
 - Root-owned command: `/usr/local/sbin/alienfx_cli`.
 - Aliases: `alienfx_aliases.sh`.
-- Installer and passwordless sudo rule: `install.sh`.
+- After building the CLI, run `sudo ./install.sh` to install it and its
+  passwordless sudo rule, enable the boot service, and install the resume hook.
 - Mappings: `${XDG_DATA_HOME:-$HOME/.local/share}/alienfx/mappings.json`.
 - `--save` writes a persistent hardware profile; the local aliases intentionally
   do not expose save shortcuts.

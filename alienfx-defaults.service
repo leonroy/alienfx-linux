@@ -1,6 +1,5 @@
 [Unit]
 Description=Apply AlienFX lighting defaults
-After=multi-user.target
 
 [Service]
 Type=oneshot

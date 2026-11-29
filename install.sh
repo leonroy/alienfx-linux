@@ -5,6 +5,8 @@ project_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 source_binary="$project_dir/build/alienfx_cli"
 installed_binary=/usr/local/sbin/alienfx_cli
 sudoers_file=/etc/sudoers.d/alienfx
+unit=alienfx-defaults.service
+resume_hook=alienfx-resume
 
 if (( EUID != 0 )); then
     printf 'Run this installer with sudo:\n  sudo %q\n' "$0" >&2
@@ -33,6 +35,18 @@ if ! command -v visudo >/dev/null 2>&1; then
     exit 1
 fi
 
+if ! command -v systemctl >/dev/null 2>&1; then
+    printf 'systemctl is required but was not found.\n' >&2
+    exit 1
+fi
+
+for setup_file in "$unit" "$resume_hook"; do
+    if [[ ! -f "$project_dir/$setup_file" ]]; then
+        printf 'Missing installer file: %s\n' "$setup_file" >&2
+        exit 1
+    fi
+done
+
 sudoers_tmp=$(mktemp)
 trap 'rm -f -- "$sudoers_tmp"' EXIT
 printf '%s ALL=(root) NOPASSWD: %s\n' "$target_user" "$installed_binary" >"$sudoers_tmp"
@@ -43,8 +57,15 @@ install -o root -g root -m 0755 "$source_binary" "$installed_binary"
 install -o root -g root -m 0440 "$sudoers_tmp" "$sudoers_file"
 visudo -cf "$sudoers_file"
 
+install -o root -g root -m 0644 "$project_dir/$unit" "/etc/systemd/system/$unit"
+install -D -o root -g root -m 0755 "$project_dir/$resume_hook" \
+    "/usr/lib/systemd/system-sleep/$resume_hook"
+systemctl daemon-reload
+systemctl enable "$unit"
+
 printf 'Installed %s\n' "$installed_binary"
 printf 'Installed passwordless sudo rule for %s at %s\n' "$target_user" "$sudoers_file"
+printf 'Enabled AlienFX lighting defaults at boot and installed the resume hook.\n'
 printf '\nWarning: the rule permits every alienfx_cli subcommand, including probe.\n'
 printf 'Do not use probe with this build; it can disable the internal keyboard.\n'
 printf '\nLoad the aliases with:\n  source %s/alienfx_aliases.sh\n' "$project_dir"
